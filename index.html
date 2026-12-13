@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interacción Personajes - Final</title>
+    <style>
+        body {
+            background-color: #0d0d0d;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden; 
+        }
+
+        #start-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: #0d0d0d;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s, visibility 0.5s;
+        }
+
+        #start-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .start-title {
+            font-size: 24px;
+            color: #ff4d4d;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(255, 77, 77, 0.5);
+            text-align: center;
+        }
+
+        #start-character {
+            width: 200px;
+            height: 200px;
+            cursor: pointer;
+            animation: float 3s ease-in-out infinite;
+            transition: transform 0.2s;
+            object-fit: contain;
+            filter: drop-shadow(0 0 20px rgba(255, 77, 77, 0.8));
+            border-radius: 10px;
+        }
+
+        #start-character:active { transform: scale(0.9); }
+
+        .start-prompt {
+            margin-top: 30px;
+            font-size: 18px;
+            color: #ccc;
+            animation: pulse-text 1.5s infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes pulse-text {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; color: #ff4d4d; }
+        }
+
+        #game-ui {
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .app-container {
+            width: 350px;
+            background-color: #1a1a1a;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+            z-index: 10;
+            transition: box-shadow 0.5s, border 0.5s;
+        }
+
+        .character-area {
+            width: 100%;
+            height: 250px;
+            background: radial-gradient(circle, #331111 0%, #1a1a1a 100%);
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #ff4d4d;
+            margin-bottom: 15px;
+            transition: border 0.5s, background 0.5s;
+        }
+
+        #character-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.1s ease;
+            z-index: 2;
+        }
+
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0) rotate(-2deg); }
+            20%, 80% { transform: translate3d(4px, 0, 0) rotate(2deg); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0) rotate(-4deg); }
+            40%, 60% { transform: translate3d(6px, 0, 0) rotate(4deg); }
+        }
+
+        .dialogue-box {
+            background-color: #2a2a2a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            border-left: 4px solid #ff4d4d;
+            transition: border 0.5s;
+            z-index: 2;
+        }
+
+        .dialogue-box span {
+            color: #ff4d4d;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .meter-container {
+            width: 100%;
+            background-color: #333;
+            border-radius: 10px;
+            height: 10px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .meter-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ff4d4d, #ff0000);
+            border-radius: 10px;
+            transition: all 0.5s ease;
+        }
+
+        .meter-text {
+            position: absolute;
+            right: 0;
+            top: -20px;
+            font-size: 12px;
+            color: #aaa;
+            transition: color 0.5s;
+        }
+
+        button {
+            background-color: #333;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        button:hover { background-color: #444; }
+        button:active { transform: scale(0.95); }
+
+        .buttons-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            z-index: 2;
+            position: relative;
+        }
+
+        #secret-btn {
+            display: none; 
+            grid-column: span 2;
+            background: linear-gradient(45deg, #ff0055, #ff5500);
+            font-weight: bold;
+            font-size: 15px;
+            margin-top: 10px;
+            border: 2px solid #ffb3c6;
+            animation: pulse 1s infinite;
+        }
+
+        /* Contenedor de opciones (Por defecto 3 columnas para Sonico) */
+        .options-container {
+            display: none;
+            grid-column: span 2;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 5px;
+            margin-top: 10px;
+        }
+        
+        /* Clase especial para 2 columnas (Oswaldo y Jerry) */
+        .options-container.two-options {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .option-btn {
+            background-color: #555;
+            padding: 10px 5px;
+            font-size: 13px;
+        }
+
+        #reset-btn {
+            display: none;
+            grid-column: span 2;
+            background-color: #444;
+            margin-top: 10px;
+            border: 1px solid #777;
+        }
+
+        .particle {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none; 
+            z-index: 999;
+            animation: fall linear forwards;
+        }
+
+        .fire-mode .app-container { box-shadow: 0 0 40px rgba(255, 69, 0, 0.8); }
+        .fire-mode .character-area { border-color: #ff4500; background: radial-gradient(circle, #4a0000 0%, #1a0000 100%); }
+        .fire-mode .dialogue-box { border-left-color: #ff4500; background-color: #3a1010; }
+        .fire-mode .meter-bar { background: linear-gradient(90deg, #ff0000, #ff8c00); box-shadow: 0 0 15px #ff4500; }
+        .particle-fire { background: radial-gradient(circle, #ffff00, #ff4500); box-shadow: 0 0 10px #ff4500; }
+
+        .pink-mode .app-container { box-shadow: 0 0 40px rgba(255, 105, 180, 0.8); }
+        .pink-mode .character-area { border-color: #ff69b4; background: radial-gradient(circle, #4a0030 0%, #1a0010 100%); }
+        .pink-mode .dialogue-box { border-left-color: #ff69b4; background-color: #3a1025; }
+        .pink-mode .meter-bar { background: linear-gradient(90deg, #ff69b4, #ffffff); box-shadow: 0 0 15px #ff69b4; }
+        .particle-pink { background: rgba(255, 255, 255, 0.9); box-shadow: 0 0 15px #ff69b4, inset 0 0 5px #ff69b4; }
+
+        .food-mode .app-container { box-shadow: 0 0 40px rgba(139, 69, 19, 0.8); }
+        .food-mode .character-area { border-color: #8b4513; }
+        .food-mode .meter-bar { background: linear-gradient(90deg, #8b4513, #d2b48c); }
+        .particle-food { background: radial-gradient(circle, #fff, #8b4513); box-shadow: 0 0 10px #8b4513; }
+
+        @keyframes fall {
+            0% { transform: translateY(-20px) scale(1); opacity: 1; }
+            80% { opacity: 0.8; }
+            100% { transform: translateY(105vh) scale(0.8); opacity: 0; }
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 77, 77, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 77, 77, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 77, 77, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <div class="start-title">Selecciona y toca a tu personaje<br>para comenzar</div>
+        
+        <select id="start-select" style="margin-bottom: 40px; border-color: #ff4d4d; background-color: #2a2a2a; color: white; padding: 10px; border-radius: 10px; font-size: 16px;">
+            <option value="oswaldo">🟢 Oswaldo</option>
+            <option value="jerry">👱‍♂️ Jerry (Rubio)</option>
+            <option value="sonico">🌸 Sonico</option>
+        </select>
+
+        <img id="start-character" src="" alt="Toca para empezar" onclick="iniciarJuego()">
+        <div class="start-prompt">👆 Tócame para empezar 👆</div>
+    </div>
+
+    <div id="game-ui">
+        <div class="app-container" id="app-container">
+            <div class="character-area">
+                <img id="character-img" src="" alt="Personaje">
+            </div>
+
+            <div class="dialogue-box">
+                <span id="char-name">Nombre:</span> <p id="reaction-text" style="margin:0;">...</p>
+            </div>
+
+            <div class="meter-text"><span id="meter-label">Nivel de Deseo:</span> <span id="percentage">0%</span></div>
+            <div class="meter-container">
+                <div class="meter-bar" id="blush-bar"></div>
+            </div>
+
+            <div class="buttons-container" id="main-buttons">
+                <button onclick="reaccionar('mejilla')">💋 Mejilla</button>
+                <button onclick="reaccionar('frente')">✨ Frente</button>
+                <button onclick="reaccionar('nariz')">🔔 Nariz</button>
+                <button onclick="reaccionar('labios')">❤️ Labios</button>
+                
+                <button id="secret-btn" onclick="mostrarOpciones()">🔥 Habilidad Secreta 🔥</button>
+                
+                <div class="options-container" id="options-container">
+                    <button class="option-btn" id="opt1" onclick="ejecutarHabilidad('opt1')">Opción 1</button>
+                    <button class="option-btn" id="opt2" onclick="ejecutarHabilidad('opt2')">Opción 2</button>
+                    <button class="option-btn" id="opt3" onclick="ejecutarHabilidad('opt3')">Opción 3</button>
+                </div>
+                
+                <button id="reset-btn" onclick="reiniciarJuego()">🔄 Volver a jugar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const personajes = {
+            oswaldo: {
+                nombre: "Oswaldo",
+                colorNombre: "#ff4d4d",
+                imagenes: {
+                    inicio: "oswaldo1.jpg",    
+                    reaccion: "oswaldo2.jpg",  
+                    final: "oswaldo3.jpg"      
+                },
+                frases: {
+                    inicio: "A ver... atrévete a tocarme. Quiero ver hasta dónde llegas.",
+                    mejilla: { t1: ["Mmm... qué rico tocas.", "Me pones la piel de gallina.", "¿Quieres bajar un poco más?"], t2: ["Si sigues así me vas a poner a mil.", "Me estás provocando para que te coma entero."] },
+                    frente: { t1: ["Me encanta que seas tan atrevido.", "Cada caricia me vuelve loco.", "Tienes manos de experto."], t2: ["No pares, quiero que me toques todo.", "Me estás calentando demasiado, ¿eh?"] },
+                    nariz: { t1: ["¡Mmm! Jugando sucio, ¿eh?", "Me haces temblar con eso.", "Eso fue muy cerca."], t2: ["Casi me haces gemir de gusto.", "Me estás torturando de una forma muy rica."] },
+                    labios: { t1: ["Tus besos saben a vicio.", "Quiero más de eso.", "Me estás robando el aliento."], t2: ["Si no paras te voy a devorar aquí mismo.", "Te voy a hacer mío ahora mismo."] },
+                    bloqueo: "«E-estoy ardiendo... elige cómo quieres que termine esto...»"
+                },
+                // NUEVAS OPCIONES PARA OSWALDO
+                opciones: ["💦 Tragarlo", "🤤 Escupirlo"],
+                botonTexto: "🍆 Prueba el paquete de Oswaldo",
+                finalTexto: "«¡P-prueba el paquete de Oswaldo! Quiero que te lo ",
+                efecto: "food"
+            },
+            jerry: {
+                nombre: "Jerry",
+                colorNombre: "#ffd700",
+                // CORREGIDO: jerry3 es .jpeg en tu carpeta
+                imagenes: {
+                    inicio: "jerry1.jpg",    
+                    reaccion: "jerry2.jpg",  
+                    final: "jerry3.jpeg"      
+                },
+                frases: {
+                    inicio: "¿Y-yo...? Oh, hola... n-no creí que te acercarías tanto...",
+                    mejilla: { t1: ["T-tus dedos están calientes...", "N-no deberías tocarme así...", "Me da mucha pena..."], t2: ["S-sigue... me estremezco todo.", "M-me estás provocando sin querer y me gusta."] },
+                    frente: { t1: ["P-por favor...", "Alguien podría vernos...", "Me estoy poniendo rojo..."], t2: ["N-no pares, me gusta sentirte cerca.", "Me tiemblan las piernas de las ganas."] },
+                    nariz: { t1: ["¡Ah! N-no ahí...", "S-soy muy sensible...", "Q-qué cosquillas..."], t2: ["M-me estás volviendo loco...", "S-siento un fuego aquí abajo..." ] },
+                    labios: { t1: ["«Mmmph...»", "«Espera...»", "«Tus labios son tan suaves...»"], t2: ["«B-bésame más fuerte, por favor.»", "«N-no puedo respirar... pero no pares.»"] },
+                    bloqueo: "«Ya no puedo más... dime, ¿estás listo para lo que sigue?»"
+                },
+                opciones: ["🛡️ Con Protección", "🔥 Sin Protección"],
+                botonTexto: "🪑 Siéntate en Jerry",
+                finalTexto: "«S-siéntate en Jerry... quiero que me cabalgues ",
+                efecto: "fire"
+            },
+            sonico: {
+                nombre: "Sonico",
+                colorNombre: "#ff69b4",
+                // CORREGIDO: Sin espacio en sonico1
+                imagenes: {
+                    inicio: "sonico1.jpg",     
+                    reaccion: "sonico2.jpg",   
+                    final: "sonico3.jpg"       
+                },
+                frases: {
+                    inicio: "Kyaa~! N-no me mires así, me pongo muy nerviosa...",
+                    mejilla: { t1: ["Kyaa~! P-perdón...", "Me pongo muy nerviosa...", "T-tu mano está muy caliente..."], t2: ["Me gusta mucho, no pares.", "Me estoy mojando con solo tocarme la mejilla."] },
+                    frente: { t1: ["N-no me mires...", "Me voy a sonrojar...", "Qué vergüenza..."], t2: ["Sigue tocándome, quiero más.", "Mi corazón va a explotar de lo rápido que late."] },
+                    nariz: { t1: ["¡Ah! Q-qué vergüenza...", "Me haces cosquillas...", "Eso no..."], t2: ["M-me estás calentando mucho...", "Siento que me derrito por completo."] },
+                    labios: { t1: ["«Mmm...»", "«P-pero qué haces...»", "«Es tan repentino...»"], t2: ["«Quiero comerte a besos...»", "«Me estás poniendo muy húmeda.»"] },
+                    bloqueo: "«Y-ya no me importa ser penosa... quiero que hagas lo que quieras conmigo...»"
+                },
+                opciones: ["🍫 Chocolate", "🍦 Crema", "💧 Agua"],
+                botonTexto: "🍈 Prueba los melones de Sonico",
+                finalTexto: "«P-prueba los melones de Sonico: ",
+                efecto: "pink"
+            }
+        };
+
+        let currentChar = "oswaldo";
+        let nivelSonrojo = 0;
+        let habilidadDesbloqueada = false;
+
+        const startScreen = document.getElementById('start-screen');
+        const gameUI = document.getElementById('game-ui');
+        const startCharImg = document.getElementById('start-character');
+        const startSelect = document.getElementById('start-select');
+        
+        const imgPersonaje = document.getElementById('character-img');
+        const textoReaccion = document.getElementById('reaction-text');
+        const nombreTexto = document.getElementById('char-name');
+        const barraSonrojo = document.getElementById('blush-bar');
+        const porcentajeTexto = document.getElementById('percentage');
+        const botonSecreto = document.getElementById('secret-btn');
+        const optionsContainer = document.getElementById('options-container');
+        const resetBtn = document.getElementById('reset-btn');
+        const appContainer = document.getElementById('app-container');
+
+        startCharImg.src = personajes[currentChar].imagenes.inicio;
+
+        startSelect.addEventListener('change', (e) => {
+            currentChar = e.target.value;
+            startCharImg.src = personajes[currentChar].imagenes.inicio + "?t=" + new Date().getTime();
+        });
+
+        function iniciarJuego() {
+            startScreen.classList.add('hidden');
+            setTimeout(() => {
+                gameUI.style.display = "flex";
+                configurarPersonaje();
+            }, 500);
+        }
+
+        function configurarPersonaje() {
+            const data = personajes[currentChar];
+            
+            nivelSonrojo = 0;
+            habilidadDesbloqueada = false;
+            barraSonrojo.style.width = "0%";
+            porcentajeTexto.innerText = "0%";
+            botonSecreto.style.display = "none";
+            optionsContainer.style.display = "none";
+            resetBtn.style.display = "none";
+            
+            appContainer.className = "app-container";
+            document.body.className = "";
+            
+            imgPersonaje.src = data.imagenes.inicio + "?t=" + new Date().getTime();
+            
+            nombreTexto.innerText = data.nombre + ":";
+            nombreTexto.style.color = data.colorNombre;
+            textoReaccion.innerText = data.frases.inicio;
+            document.getElementById('meter-label').innerText = `Nivel de Deseo con ${data.nombre}:`;
+
+            const optBtns = document.querySelectorAll('.option-btn');
+            
+            // Si es Oswaldo o Jerry, usamos el diseño de 2 columnas
+            if (currentChar === 'jerry' || currentChar === 'oswaldo') {
+                optionsContainer.classList.add('two-options');
+                optBtns[0].style.display = "flex";
+                optBtns[1].style.display = "flex";
+                optBtns[2].style.display = "none";
+            } else {
+                // Sonico usa 3 columnas
+                optionsContainer.classList.remove('two-options');
+                optBtns[0].style.display = "flex";
+                optBtns[1].style.display = "flex";
+                optBtns[2].style.display = "flex";
+            }
+
+            data.opciones.forEach((opcion, index) => {
+                if(optBtns[index]) {
+                    optBtns[index].innerText = opcion;
+                    optBtns[index].setAttribute('data-value', opcion);
+                }
+            });
+        }
+
+        function obtenerFrase(parte) {
+            const frasesParte = personajes[currentChar].frases[parte];
+            const listaFrases = nivelSonrojo < 50 ? frasesParte.t1 : frasesParte.t2;
+            return listaFrases[Math.floor(Math.random() * listaFrases.length)];
+        }
+
+        function reaccionar(parte) {
+            if (nivelSonrojo >= 100) return; 
+
+            const data = personajes[currentChar];
+            
+            textoReaccion.innerText = obtenerFrase(parte);
+            
+            imgPersonaje.src = data.imagenes.reaccion + "?t=" + new Date().getTime();
+
+            imgPersonaje.classList.remove('shake');
+            void imgPersonaje.offsetWidth;
+            imgPersonaje.classList.add('shake');
+
+            let aumento = 15;
+            if (currentChar === 'jerry') aumento = 12; 
+            if (currentChar === 'sonico') aumento = 18; 
+
+            nivelSonrojo += aumento;
+            if (nivelSonrojo > 100) nivelSonrojo = 100;
+
+            barraSonrojo.style.width = nivelSonrojo + '%';
+            porcentajeTexto.innerText = nivelSonrojo + '%';
+
+            if (nivelSonrojo === 100) {
+                textoReaccion.innerText = data.frases.bloqueo;
+                
+                imgPersonaje.src = data.imagenes.final + "?t=" + new Date().getTime(); 
+                
+                botonSecreto.style.display = "flex"; 
+                botonSecreto.innerText = `🔥 ${data.botonTexto} 🔥`;
+            }
+        }
+
+        function mostrarOpciones() {
+            botonSecreto.style.display = "none";
+            optionsContainer.style.display = "grid"; 
+        }
+
+        function ejecutarHabilidad(optId) {
+            if(habilidadDesbloqueada) return;
+            habilidadDesbloqueada = true;
+            
+            const data = personajes[currentChar];
+            const opcionElegida = document.getElementById(optId).getAttribute('data-value');
+            
+            optionsContainer.style.display = "none";
+            
+            let textoFinal = "";
+            // Ajuste de texto para las opciones
+            if (currentChar === 'jerry' || currentChar === 'oswaldo') {
+                // Toma la palabra sin el emoji
+                textoFinal = `${data.finalTexto} ${opcionElegida.split(' ')[1].toLowerCase()}»`;
+            } else {
+                textoFinal = `${data.finalTexto} ${opcionElegida.split(' ')[1].toLowerCase()}»`;
+            }
+
+            textoReaccion.innerText = textoFinal;
+            
+            imgPersonaje.src = data.imagenes.final + "?t=" + new Date().getTime();
+            
+            imgPersonaje.classList.remove('shake');
+            void imgPersonaje.offsetWidth;
+            imgPersonaje.classList.add('shake');
+
+            appContainer.classList.add(`${data.efecto}-mode`);
+            
+            if (data.efecto === "fire") {
+                document.body.classList.add('fire-mode');
+                generarParticulas('particle-fire', 70);
+            } else if (data.efecto === "pink") {
+                document.body.classList.add('pink-mode');
+                generarParticulas('particle-pink', 80);
+            } else if (data.efecto === "food") {
+                document.body.classList.add('food-mode');
+                generarParticulas('particle-food', 50);
+            }
+            
+            document.getElementById('meter-label').innerText = `¡Nivel Máximo con ${data.nombre}!`;
+            porcentajeTexto.innerText = "100% 💦";
+            barraSonrojo.style.width = "100%";
+            
+            resetBtn.style.display = "flex";
+        }
+
+        function generarParticulas(claseCSS, cantidad) {
+            for (let i = 0; i < cantidad; i++) {
+                const particula = document.createElement('div');
+                particula.classList.add('particle', claseCSS);
+                const tamaño = Math.random() * 15 + 5;
+                particula.style.width = `${tamaño}px`;
+                particula.style.height = `${tamaño}px`;
+                particula.style.left = `${Math.random() * 100}vw`;
+                const duracion = Math.random() * 1.5 + 1;
+                particula.style.animationDuration = `${duracion}s`;
+                particula.style.animationDelay = `${Math.random() * 1}s`;
+                document.body.appendChild(particula);
+                setTimeout(() => { particula.remove(); }, (duracion + 1.5) * 1000);
+            }
+        }
+        
+        function reiniciarJuego() {
+            gameUI.style.display = "none";
+            startScreen.classList.remove("hidden");
+            appContainer.className = "app-container";
+            document.body.className = "";
+            document.querySelectorAll('.particle').forEach(p => p.remove());
+        }
+    </script>
+</body>
+</html>
